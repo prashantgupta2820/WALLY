@@ -2,10 +2,7 @@ name: Deploy Wally Website to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
-    paths:
-      - "website/**"
-      - ".github/workflows/deploy-website.yml"
+    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:

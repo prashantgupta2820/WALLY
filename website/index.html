@@ -900,7 +900,7 @@
           entry.target.classList.add('visible');
         }
       });
-    }, { threshold: 0.14 });
+    }, { threshold: 0.05 });
 
     document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
 
@@ -954,33 +954,12 @@
       simYearly.textContent = '$' + (monthly * 12).toLocaleString('en-US');
     });
 
-    // 5. APK Download Button Handler (downloads ./wally.apk if present, else shows setup guide)
+    // 5. Close APK Modal if opened manually
     const modal = document.getElementById('apkModal');
     const closeModalBtn = document.getElementById('closeModalBtn');
     closeModalBtn.addEventListener('click', () => modal.classList.remove('open'));
     modal.addEventListener('click', (e) => {
       if (e.target === modal) modal.classList.remove('open');
-    });
-
-    document.querySelectorAll('.js-apk-download').forEach((link) => {
-      link.addEventListener('click', async (e) => {
-        const href = link.getAttribute('href');
-        if (!href || href.startsWith('http')) return;
-        e.preventDefault();
-        try {
-          const resp = await fetch(href, { method: 'HEAD' });
-          if (resp.ok) {
-            const temp = document.createElement('a');
-            temp.href = href;
-            temp.download = 'Wally.apk';
-            document.body.appendChild(temp);
-            temp.click();
-            temp.remove();
-            return;
-          }
-        } catch (_) {}
-        modal.classList.add('open');
-      });
     });
   </script>
 </body>
