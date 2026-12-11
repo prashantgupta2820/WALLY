@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -184,6 +184,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.hasExtra("FIREBASE_APPCHECK_DEBUG_TOKEN")) {
+            configureAppCheck(this, intent)
+        }
         launchNavTarget = intent.getStringExtra(WallyNotificationHelper.EXTRA_NAV_TARGET)
     }
 }
@@ -476,18 +479,18 @@ private fun WallyMainScaffold(
             },
             floatingActionButton = {
                 if (currentRoute == WallyRoutes.HOME || currentRoute == WallyRoutes.INSIGHTS) {
-                    ExtendedFloatingActionButton(
+                    FloatingActionButton(
                         onClick = {
                             editingTx = null
                             presetForEntry = null
                             showEntrySheet = true
                         },
-                        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                        text = { Text("Easy Entry") },
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.onSecondary,
                         modifier = Modifier.testTag("fab_quick_entry")
-                    )
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Add entry")
+                    }
                 }
             }
         ) { innerPadding ->

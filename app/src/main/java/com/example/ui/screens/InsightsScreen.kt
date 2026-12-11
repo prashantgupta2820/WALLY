@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,18 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.Summarize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -56,8 +50,6 @@ import com.example.ui.components.categoryStyleFor
 import com.example.ui.theme.WallyCoral
 import com.example.ui.theme.WallyDeepGreen
 import com.example.ui.theme.WallyForestGreen
-import com.example.ui.theme.WallyGold
-import com.example.ui.theme.WallyGoldSoft
 import com.example.ui.theme.WallyMintSoft
 import com.example.ui.viewmodel.AiStreamState
 import com.example.ui.viewmodel.WallyDashboardData
@@ -82,74 +74,46 @@ fun InsightsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 680.dp)
+                .widthIn(max = 640.dp)
                 .align(Alignment.TopCenter),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 Column {
                     Text(
-                        text = "Spending & Savings Insights",
+                        text = "Summary",
                         style = MaterialTheme.typography.headlineMedium
                     )
                     Text(
-                        text = "${formatMonthLabel(data.selectedMonthKey)} • Weekly & Monthly Analysis",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = formatMonthLabel(data.selectedMonthKey),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // 1. Weekly Statement Card
+            // 1. Weekly Pace
             item {
                 val weekly = data.weeklyStatement
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
                     shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Summarize,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "7-Day Weekly Statement",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                            Surface(
-                                color = if (weekly.onTrack) WallyMintSoft else MaterialTheme.colorScheme.errorContainer,
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Text(
-                                    text = if (weekly.onTrack) "Within Weekly Pace" else "Above Target",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (weekly.onTrack) WallyDeepGreen else MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            verticalAlignment = Alignment.Top
                         ) {
                             Column {
                                 Text(
-                                    text = "Last 7 Days Spent",
+                                    text = "Last 7 days",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -161,56 +125,35 @@ fun InsightsScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "Weekly Allowance",
+                                    text = "Weekly pace",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = fmt(weekly.weeklyAllowance),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = if (weekly.onTrack) WallyForestGreen else WallyCoral
                                 )
                             }
                         }
 
                         WeeklyBarChart(dailyTotals = weekly.dailyTotals)
 
-                        Surface(
-                            color = WallyGoldSoft,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "Goal Action Step",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Color(0xFF4A3500)
-                                )
-                                Text(
-                                    text = weekly.actionGuidance,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF5D4300)
-                                )
-                                Text(
-                                    text = "Quick Tip: ${weekly.savingsTip}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF4A3500)
-                                )
-                            }
-                        }
+                        Text(
+                            text = weekly.actionGuidance,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
-            // 2. Category Breakdown Donut Chart
+            // 2. Category Breakdown
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
                     shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -218,14 +161,14 @@ fun InsightsScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text(
-                            text = "Where Your Money Went",
+                            text = "Spending by category",
                             style = MaterialTheme.typography.titleMedium
                         )
 
                         if (data.monthCategoryBreakdown.isEmpty()) {
                             Text(
-                                text = "Log a few expenses in ${formatMonthLabel(data.selectedMonthKey)} to see your category donut chart.",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "Add a few expenses in ${formatMonthLabel(data.selectedMonthKey)} to see where your money goes.",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
@@ -235,48 +178,37 @@ fun InsightsScreen(
                             ) {
                                 CategoryDonutChart(
                                     breakdown = data.monthCategoryBreakdown,
-                                    modifier = Modifier.size(132.dp)
+                                    modifier = Modifier.size(116.dp)
                                 )
                                 Spacer(modifier = Modifier.width(18.dp))
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     data.monthCategoryBreakdown.take(5).forEach { item ->
                                         val style = categoryStyleFor(item.category)
-                                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(10.dp)
-                                                            .clip(CircleShape)
-                                                            .background(style.color)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text(
-                                                        text = item.category,
-                                                        style = MaterialTheme.typography.labelMedium
-                                                    )
-                                                }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(9.dp)
+                                                        .clip(CircleShape)
+                                                        .background(style.color)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
                                                 Text(
-                                                    text = "${(item.percentage * 100).roundToInt()}% • ${fmt(item.total)}",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    text = item.category,
+                                                    style = MaterialTheme.typography.bodySmall
                                                 )
                                             }
-                                            LinearProgressIndicator(
-                                                progress = { item.percentage },
-                                                color = style.color,
-                                                trackColor = style.color.copy(alpha = 0.15f),
-                                                strokeCap = StrokeCap.Round,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(5.dp)
-                                                    .clip(CircleShape)
+                                            Text(
+                                                text = "${(item.percentage * 100).roundToInt()}% • ${fmt(item.total)}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                     }
@@ -287,32 +219,24 @@ fun InsightsScreen(
                 }
             }
 
-            // 3. Savings Planner & Simulator
+            // 3. Savings Optimizer + AI Tips
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
                     shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Savings,
-                                contentDescription = null,
-                                tint = WallyForestGreen
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Savings Optimizer Simulator",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-
                         Text(
-                            text = "If you trim this month's spending by ${trimPercent.roundToInt()}%, you unlock:",
+                            text = "Savings planner",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Trim spending by ${trimPercent.roundToInt()}% to save +${fmt(monthlyPotentialGain)}/mo (+${fmt(yearlyPotentialGain)}/yr)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -324,116 +248,34 @@ fun InsightsScreen(
                             steps = 5
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = "Extra / Month",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = fmt(monthlyPotentialGain),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = WallyDeepGreen
-                                    )
-                                }
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = "Extra / Year",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = fmt(yearlyPotentialGain),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = Color(0xFF4A3500)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Gemini AI Savings Tips Card
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Lightbulb,
-                                    contentDescription = null,
-                                    tint = WallyGold
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Smart Savings Tips",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
                         when (savingsTipsState) {
-                            AiStreamState.Idle -> {
-                                Text(
-                                    text = "Let Wally analyze your actual category totals and generate 3 custom ways to boost your monthly savings.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
+                            AiStreamState.Idle -> Unit
                             AiStreamState.Loading -> {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(18.dp),
                                         strokeWidth = 2.dp
                                     )
                                     Text(
-                                        text = "Reviewing your spending habits...",
+                                        text = "Reviewing your month...",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                             }
-
                             is AiStreamState.Streaming -> {
                                 Text(
                                     text = savingsTipsState.text,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
-
                             is AiStreamState.Success -> {
                                 Surface(
-                                    color = WallyMintSoft.copy(alpha = 0.65f),
+                                    color = WallyMintSoft.copy(alpha = 0.55f),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -445,7 +287,6 @@ fun InsightsScreen(
                                     )
                                 }
                             }
-
                             is AiStreamState.Error -> {
                                 Surface(
                                     color = MaterialTheme.colorScheme.errorContainer,
@@ -462,27 +303,29 @@ fun InsightsScreen(
                             }
                         }
 
-                        Button(
-                            onClick = onRequestAiSavingsTips,
-                            enabled = savingsTipsState !is AiStreamState.Loading &&
-                                savingsTipsState !is AiStreamState.Streaming,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("generate_ai_savings_tips_button")
-                        ) {
-                            Icon(
-                                Icons.Rounded.Lightbulb,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                if (savingsTipsState is AiStreamState.Success) "Refresh Tips"
-                                else "Get Savings Tips"
-                            )
+                        if (savingsTipsState is AiStreamState.Success) {
+                            OutlinedButton(
+                                onClick = onRequestAiSavingsTips,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("generate_ai_savings_tips_button")
+                            ) {
+                                Text("Refresh Savings Tips")
+                            }
+                        } else {
+                            Button(
+                                onClick = onRequestAiSavingsTips,
+                                enabled = savingsTipsState !is AiStreamState.Loading &&
+                                    savingsTipsState !is AiStreamState.Streaming,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("generate_ai_savings_tips_button")
+                            ) {
+                                Text("Get Personalized Savings Tips")
+                            }
                         }
                     }
                 }
@@ -497,7 +340,7 @@ private fun CategoryDonutChart(
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
-        val strokeWidth = 24.dp.toPx()
+        val strokeWidth = 20.dp.toPx()
         val diameter = size.minDimension - strokeWidth
         val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
         val arcSize = Size(diameter, diameter)
@@ -529,11 +372,11 @@ private fun WeeklyBarChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(88.dp)
+                .height(80.dp)
         ) {
             val count = dailyTotals.size.coerceAtLeast(1)
             val slotWidth = size.width / count
-            val barWidth = (slotWidth * 0.48f).coerceAtMost(28.dp.toPx())
+            val barWidth = (slotWidth * 0.44f).coerceAtMost(24.dp.toPx())
             dailyTotals.forEachIndexed { index, (_, amount) ->
                 val ratio = (amount / maxVal).toFloat().coerceIn(0f, 1f)
                 val barHeight = (size.height * ratio).coerceAtLeast(if (amount > 0) 8.dp.toPx() else 4.dp.toPx())

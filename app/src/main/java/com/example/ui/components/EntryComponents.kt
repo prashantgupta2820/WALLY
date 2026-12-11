@@ -59,6 +59,9 @@ import com.example.data.model.SupportedCurrencies
 import com.example.data.model.WallyCategory
 import com.example.data.model.WallyTransaction
 import com.example.data.model.formatMonthLabel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class QuickPreset(
     val title: String,
@@ -125,14 +128,17 @@ fun QuickEntryBottomSheet(
             }
         )
     }
-    var noteText by remember(editingTransaction) {
-        mutableStateOf(editingTransaction?.note ?: "")
-    }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val categories = remember(entryType) {
         if (entryType == EntryType.EXPENSE) WallyCategory.expenseCategories()
         else WallyCategory.incomeCategories()
+    }
+
+    val autoTimeLabel = remember(editingTransaction) {
+        val ts = editingTransaction?.occurredAtMillis ?: System.currentTimeMillis()
+        val formatted = SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(ts))
+        if (editingTransaction == null) "Auto-dated: $formatted" else "Logged: $formatted"
     }
 
     ModalBottomSheet(
@@ -147,17 +153,35 @@ fun QuickEntryBottomSheet(
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (editingTransaction == null) "Easy Entry" else "Edit Entry",
-                    style = MaterialTheme.typography.headlineMedium
-                )
+                Column {
+                    Text(
+                        text = if (editingTransaction == null) "New Entry" else "Edit Entry",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = autoTimeLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 if (editingTransaction != null && onDelete != null) {
                     IconButton(
                         onClick = {
@@ -172,41 +196,6 @@ fun QuickEntryBottomSheet(
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
-                }
-            }
-
-            // Automatic Date & Time Indicator (zero manual date/time input required)
-            val autoTimeLabel = remember(editingTransaction) {
-                val ts = editingTransaction?.occurredAtMillis ?: System.currentTimeMillis()
-                val formatted = java.text.SimpleDateFormat("MMM d • h:mm a", java.util.Locale.US)
-                    .format(java.util.Date(ts))
-                if (editingTransaction == null) {
-                    "Date & time added automatically ($formatted)"
-                } else {
-                    "Recorded automatically on $formatted"
-                }
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = autoTimeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
                 }
             }
 
@@ -247,35 +236,48 @@ fun QuickEntryBottomSheet(
                 prefix = {
                     Text(
                         text = "$currencySymbol ",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                 },
-                placeholder = { Text("0.00") },
+                placeholder = { Text("0") },
                 textStyle = MaterialTheme.typography.headlineMedium,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("entry_amount_input")
             )
 
-            // Quick title suggestions when adding new
-            if (editingTransaction == null) {
-                val filteredPresets = defaultQuickPresets.filter { it.type == entryType }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Category",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    filteredPresets.forEach { preset ->
+                    categories.forEach { cat ->
+                        val style = categoryStyleFor(cat.displayName)
+                        val isSelected = selectedCategory == cat
                         FilterChip(
-                            selected = titleText.equals(preset.title, ignoreCase = true),
-                            onClick = {
-                                titleText = preset.title
-                                selectedCategory = preset.category
-                                validationError = null
+                            selected = isSelected,
+                            onClick = { selectedCategory = cat },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = style.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             },
-                            label = { Text(preset.title) }
+                            label = { Text(cat.displayName) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
                         )
                     }
                 }
@@ -287,51 +289,13 @@ fun QuickEntryBottomSheet(
                     titleText = it
                     validationError = null
                 },
-                label = { Text(if (entryType == EntryType.EXPENSE) "Label (optional)" else "Source (optional)") },
+                label = { Text(if (entryType == EntryType.EXPENSE) "What was it for? (optional)" else "Source (optional)") },
                 placeholder = { Text("Defaults to ${selectedCategory.displayName}") },
                 singleLine = true,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("entry_title_input")
-            )
-
-            Text(
-                text = "Category",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                categories.forEach { cat ->
-                    val style = categoryStyleFor(cat.displayName)
-                    val isSelected = selectedCategory == cat
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { selectedCategory = cat },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = style.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        label = { Text(cat.displayName) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = noteText,
-                onValueChange = { noteText = it },
-                label = { Text("Note (optional)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
             )
 
             if (!validationError.isNullOrBlank()) {
@@ -356,7 +320,7 @@ fun QuickEntryBottomSheet(
                         amount,
                         entryType,
                         selectedCategory,
-                        noteText,
+                        editingTransaction?.note ?: "",
                         editingTransaction?.occurredAtMillis ?: System.currentTimeMillis()
                     )
                     onDismiss()
@@ -421,7 +385,7 @@ fun MonthlyBudgetDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Set your monthly income and spending limit. Wally uses this to track your weekly allowance and savings tips.",
+                    text = "Set your monthly income and spending limit.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

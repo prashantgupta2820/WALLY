@@ -52,10 +52,9 @@ import com.example.data.model.formatMonthLabel
 import com.example.ui.viewmodel.ChatMessage
 
 private val suggestedFinancialQuestions = listOf(
-    "How can I hit my budget goal this month?",
-    "Analyze my weekly spending",
-    "Give me 3 tips to save more",
-    "Should I adjust my daily spending limit?"
+    "How am I doing this month?",
+    "Where can I save more?",
+    "Weekly spending review"
 )
 
 @Composable
