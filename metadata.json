@@ -1,0 +1,6 @@
+{
+  "name": "Wally",
+  "description": "Personal finance companion with monthly income and expense tracking, multi-currency support, smart reminders, weekly statements, and AI financial assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

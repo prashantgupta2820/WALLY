@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User currency, onboarding, and reminder preferences for Wally.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "currencyCode": {
+          "type": "string",
+          "description": "ISO 4217 3-letter currency code (e.g., USD, EUR, INR)."
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Currency symbol for display (e.g., $, €, ₹)."
+        },
+        "onboardingDone": {
+          "type": "boolean",
+          "description": "Whether initial setup has been completed."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether periodic expense reminders are enabled."
+        },
+        "reminderIntervalHours": {
+          "type": "integer",
+          "description": "Hours between expense reminder notifications (1 to 168, default 6)."
+        },
+        "weeklyStatementEnabled": {
+          "type": "boolean",
+          "description": "Whether weekly statement notifications are enabled."
+        },
+        "monthlyPromptEnabled": {
+          "type": "boolean",
+          "description": "Whether start-of-month income and budget goal notifications are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "currencyCode",
+        "currencySymbol",
+        "onboardingDone",
+        "reminderEnabled",
+        "reminderIntervalHours",
+        "weeklyStatementEnabled",
+        "monthlyPromptEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlyBudget": {
+      "title": "MonthlyBudget",
+      "description": "Monthly income, budget goal, and savings target for a YYYY-MM month.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Month identifier in YYYY-MM format."
+        },
+        "monthlyIncome": {
+          "type": "number",
+          "description": "Total planned or entered income for the month."
+        },
+        "budgetGoal": {
+          "type": "number",
+          "description": "Monthly expense spending ceiling goal."
+        },
+        "savingsTarget": {
+          "type": "number",
+          "description": "Target monthly savings amount."
+        },
+        "incomeConfirmed": {
+          "type": "boolean",
+          "description": "Whether the user confirmed income and goal for this month."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "monthKey",
+        "monthlyIncome",
+        "budgetGoal",
+        "savingsTarget",
+        "incomeConfirmed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WallyTransaction": {
+      "title": "WallyTransaction",
+      "description": "Single income or expense entry logged in Wally.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short label or merchant description."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive monetary amount in user's currency."
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["EXPENSE", "INCOME"],
+          "description": "Transaction direction: EXPENSE or INCOME."
+        },
+        "category": {
+          "type": "string",
+          "description": "Spending or income category name."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note (empty string when omitted)."
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Month key in YYYY-MM format for monthly grouping."
+        },
+        "occurredAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the transaction occurred."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "amount",
+        "entryType",
+        "category",
+        "note",
+        "monthKey",
+        "occurredAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user profile, currency selection, and notification preferences."
+    },
+    "/users/{userId}/monthlyBudgets/{monthKey}": {
+      "schema": {
+        "$ref": "#/entities/MonthlyBudget"
+      },
+      "description": "Per-user monthly income, budget cap, and savings target."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/WallyTransaction"
+      },
+      "description": "Per-user income and expense transactions."
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-wally-8f0227fb-7f42-466b-82a2-fb5c56ae2ee5</string>
+    <string name="recaptcha_site_key" translatable="false">6LdkIUUuAAAAAImg2WCjgqIBufWnGH6097VjY5ur</string>
+</resources>
