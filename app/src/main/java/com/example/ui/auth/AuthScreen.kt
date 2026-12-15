@@ -39,9 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.ui.theme.WallyCream
-import com.example.ui.theme.WallyDeepGreen
-import com.example.ui.theme.WallyOutline
 
 @Composable
 fun AuthScreen(
@@ -65,7 +62,7 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WallyCream)
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -85,8 +82,8 @@ fun AuthScreen(
             ) {
                 Surface(
                     shape = RoundedCornerShape(36.dp),
-                    color = WallyCream,
-                    border = BorderStroke(1.dp, WallyOutline),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     shadowElevation = 2.dp,
                     modifier = Modifier.size(144.dp)
                 ) {
@@ -105,7 +102,7 @@ fun AuthScreen(
                 Text(
                     text = "Your monthly wallet,\nkept simple.",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = WallyDeepGreen,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
 

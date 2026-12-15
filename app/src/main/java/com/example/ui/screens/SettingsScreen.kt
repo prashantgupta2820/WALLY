@@ -26,11 +26,15 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -47,14 +51,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.SupportedCurrencies
+import com.example.data.preferences.AppThemeMode
 import com.example.notifications.WallyNotificationHelper
 import com.example.ui.viewmodel.WallyDashboardData
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     data: WallyDashboardData,
     userEmail: String?,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit,
     onOpenCurrencyPicker: () -> Unit,
     onOpenMonthlyBudgetDialog: () -> Unit,
     onUpdateNotificationSettings: (
@@ -150,7 +157,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Currency & Monthly Plan
+            // Appearance, Currency & Monthly Plan
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
@@ -159,6 +166,43 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Appearance",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                            SingleChoiceSegmentedButtonRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("theme_mode_selector")
+                            ) {
+                                AppThemeMode.entries.forEachIndexed { index, mode ->
+                                    SegmentedButton(
+                                        selected = themeMode == mode,
+                                        onClick = { onThemeModeChange(mode) },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = AppThemeMode.entries.size
+                                        ),
+                                        modifier = Modifier.testTag("theme_option_${mode.name.lowercase()}")
+                                    ) {
+                                        Text(mode.label)
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        )
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

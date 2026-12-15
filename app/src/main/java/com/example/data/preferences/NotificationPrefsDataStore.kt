@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.map
 
 private val Context.wallyDataStore: DataStore<Preferences> by preferencesDataStore(name = "wally_prefs")
 
+enum class AppThemeMode(val label: String) {
+    LIGHT("Light"),
+    DARK("Dark"),
+    SYSTEM("System")
+}
+
 data class LocalNotificationSnapshot(
     val reminderEnabled: Boolean = true,
     val reminderIntervalHours: Int = 6,
@@ -23,7 +29,8 @@ data class LocalNotificationSnapshot(
     val currencySymbol: String = "$",
     val weeklySummaryLine: String = "Tap to view where you spent this week.",
     val weeklyGoalTip: String = "Log daily expenses to stay on track for your budget goal.",
-    val lastMonthlyPromptedMonth: String = ""
+    val lastMonthlyPromptedMonth: String = "",
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
 )
 
 class NotificationPrefsDataStore(private val context: Context) {
@@ -37,9 +44,17 @@ class NotificationPrefsDataStore(private val context: Context) {
         val WEEKLY_SUMMARY = stringPreferencesKey("weekly_summary")
         val WEEKLY_TIP = stringPreferencesKey("weekly_tip")
         val LAST_MONTHLY_PROMPT = stringPreferencesKey("last_monthly_prompt")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+    }
+
+    val themeModeFlow: Flow<AppThemeMode> = context.wallyDataStore.data.map { prefs ->
+        val raw = prefs[Keys.THEME_MODE]
+        AppThemeMode.entries.firstOrNull { it.name == raw } ?: AppThemeMode.SYSTEM
     }
 
     val snapshotFlow: Flow<LocalNotificationSnapshot> = context.wallyDataStore.data.map { prefs ->
+        val rawTheme = prefs[Keys.THEME_MODE]
+        val themeMode = AppThemeMode.entries.firstOrNull { it.name == rawTheme } ?: AppThemeMode.SYSTEM
         LocalNotificationSnapshot(
             reminderEnabled = prefs[Keys.REMINDER_ENABLED] ?: true,
             reminderIntervalHours = prefs[Keys.REMINDER_HOURS] ?: 6,
@@ -51,11 +66,18 @@ class NotificationPrefsDataStore(private val context: Context) {
                 ?: "Tap to view where you spent this week.",
             weeklyGoalTip = prefs[Keys.WEEKLY_TIP]
                 ?: "Log daily expenses to stay on track for your budget goal.",
-            lastMonthlyPromptedMonth = prefs[Keys.LAST_MONTHLY_PROMPT] ?: ""
+            lastMonthlyPromptedMonth = prefs[Keys.LAST_MONTHLY_PROMPT] ?: "",
+            themeMode = themeMode
         )
     }
 
     suspend fun getSnapshot(): LocalNotificationSnapshot = snapshotFlow.first()
+
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        context.wallyDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
 
     suspend fun updateSettings(
         reminderEnabled: Boolean,

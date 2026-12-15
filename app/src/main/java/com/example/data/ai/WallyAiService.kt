@@ -21,8 +21,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 
 private const val TAG = "WallyAiService"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val PRIMARY_TIMEOUT_MS = 12_000L
+private const val FALLBACK_TIMEOUT_MS = 25_000L
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -47,12 +47,9 @@ class WallyAiService {
 
     private fun buildSystemInstruction(): Content = content {
         text(
-            "You are Wally, a warm, encouraging, practical personal finance companion. " +
-                "Your personality is friendly, clear, and beginner-friendly. " +
-                "Always give concrete, actionable, concise financial guidance tailored to the user's " +
-                "currency, monthly income, monthly budget goal, and category spending provided in the context. " +
-                "Focus on helping the user stay within their monthly budget, cut wasteful spending gently, " +
-                "and optimize monthly savings. Keep answers structured with short bullet points and real numbers from their context."
+            "You are Wally, a practical personal finance helper. " +
+                "Give short, clear, actionable advice tailored to the user's currency, income, budget goal, and category spending. " +
+                "Use 3-5 concise bullet points with real numbers from their context."
         )
     }
 
@@ -60,6 +57,7 @@ class WallyAiService {
         Firebase.ai.generativeModel(
             modelName = modelName,
             generationConfig = generationConfig {
+                maxOutputTokens = 768
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = level
                 }
@@ -67,12 +65,13 @@ class WallyAiService {
             systemInstruction = buildSystemInstruction()
         )
 
-    private val primaryModel by lazy {
-        createModel(modelName = "gemini-4-hydrogen", level = ThinkingLevel.LOW)
+    // Use ultra-fast Flash-Lite with MINIMAL thinking for responsive interactive chat & tips
+    private val fastPrimaryModel by lazy {
+        createModel(modelName = "gemini-3.5-flash-lite", level = ThinkingLevel.MINIMAL)
     }
 
     private val fallbackModel by lazy {
-        createModel(modelName = "gemini-3.5-flash-lite", level = ThinkingLevel.MINIMAL)
+        createModel(modelName = "gemini-4-hydrogen", level = ThinkingLevel.LOW)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -94,19 +93,41 @@ class WallyAiService {
         block: suspend (GenerativeModel) -> T
     ): T {
         try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(fastPrimaryModel) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+            Log.w(TAG, "Fast primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isTransientAiFailure(e)) {
                 throw e
             }
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
+            Log.w(TAG, "Fast primary model hit transient error; falling back", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
+    }
+
+    private fun buildAlternatingHistory(history: List<ChatTurn>): List<Content> {
+        val cleaned = mutableListOf<ChatTurn>()
+        for (turn in history.takeLast(8)) {
+            if (turn.text.isBlank()) continue
+            if (cleaned.isEmpty()) {
+                // Gemini chat history must start with a user turn
+                if (turn.isUser) cleaned.add(turn)
+            } else if (cleaned.last().isUser != turn.isUser) {
+                cleaned.add(turn)
+            }
+        }
+        // History passed before sendMessageStream() must end with a model turn so the new user prompt alternates cleanly
+        if (cleaned.lastOrNull()?.isUser == true) {
+            cleaned.removeAt(cleaned.lastIndex)
+        }
+        return cleaned.map { turn ->
+            content(role = if (turn.isUser) "user" else "model") {
+                text(turn.text)
+            }
+        }
     }
 
     fun streamFinancialChat(
@@ -115,18 +136,14 @@ class WallyAiService {
         financialContext: String
     ): Flow<String> = flow {
         val promptWithContext = buildString {
-            appendLine("[Current User Financial Snapshot]")
+            appendLine("[Monthly Snapshot]")
             appendLine(financialContext)
             appendLine()
-            appendLine("[User Question]")
+            appendLine("[Question]")
             append(userMessage)
         }
 
-        val firebaseHistory = history.takeLast(10).map { turn ->
-            content(role = if (turn.isUser) "user" else "model") {
-                text(turn.text)
-            }
-        }
+        val firebaseHistory = buildAlternatingHistory(history)
 
         var emittedAny = false
         val fullText = runWithFallback { model ->
@@ -149,7 +166,7 @@ class WallyAiService {
 
     fun streamSavingsOptimizationTips(financialContext: String): Flow<String> = flow {
         val prompt = buildString {
-            appendLine("Based on this monthly budget and weekly spending snapshot, give 3 crisp, practical tips to optimize savings and hit the budget goal this month:")
+            appendLine("Give 3 short, practical tips to optimize savings for this month:")
             appendLine(financialContext)
         }
         var emittedAny = false

@@ -61,9 +61,7 @@ import com.example.data.model.WallyTransaction
 import com.example.data.model.formatMonthLabel
 import com.example.ui.components.QuickPreset
 import com.example.ui.components.categoryStyleFor
-import com.example.ui.theme.WallyCoral
 import com.example.ui.theme.WallyDeepGreen
-import com.example.ui.theme.WallyForestGreen
 import com.example.ui.theme.WallyGoldBright
 import com.example.ui.theme.WallyGoldSoft
 import com.example.ui.theme.WallyMint
@@ -413,7 +411,8 @@ fun HomeDashboardScreen(
                                 text = if (data.weeklyStatement.onTrack) "On pace with your monthly budget"
                                 else "Slightly above your weekly pace",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (data.weeklyStatement.onTrack) WallyForestGreen else WallyCoral
+                                color = if (data.weeklyStatement.onTrack) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -578,7 +577,7 @@ private fun TransactionRow(
             text = if (isIncome) "+$formattedAmount" else "-$formattedAmount",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = if (isIncome) WallyForestGreen else WallyCoral
+            color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
         )
     }
 }

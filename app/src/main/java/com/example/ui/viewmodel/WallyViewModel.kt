@@ -26,6 +26,7 @@ import com.example.notifications.WallyNotificationHelper
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -486,6 +487,10 @@ class WallyViewModel(
                         if (msg.id == botMsgId) msg.copy(text = lastText, isStreaming = false) else msg
                     }
                 }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "AI chat timed out", e)
+                _chatMessages.value = _chatMessages.value.filterNot { it.id == botMsgId }
+                _chatError.value = "Wally took too long to reply. Please try again."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -518,6 +523,11 @@ class WallyViewModel(
                 } else {
                     AiStreamState.Error("No tips were returned. Please try again.")
                 }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "AI savings tips timed out", e)
+                _savingsTipsState.value = AiStreamState.Error(
+                    "Request timed out. Please try again."
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

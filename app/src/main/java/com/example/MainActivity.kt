@@ -2,9 +2,11 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -78,8 +80,11 @@ import com.example.data.firebase.WallyRepository
 import com.example.data.firebase.configureAppCheck
 import com.example.data.model.UiState
 import com.example.data.model.WallyTransaction
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.data.model.currentMonthKey
+import com.example.data.preferences.AppThemeMode
 import com.example.data.preferences.NotificationPrefsDataStore
+import kotlinx.coroutines.launch
 import com.example.notifications.WallyNotificationHelper
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOut
@@ -172,10 +177,40 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            WallyTheme {
+            val appPrefsStore = remember { NotificationPrefsDataStore(applicationContext) }
+            val themeMode by appPrefsStore.themeModeFlow.collectAsStateWithLifecycle(
+                initialValue = AppThemeMode.SYSTEM
+            )
+            val themeScope = rememberCoroutineScope()
+            val darkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (darkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+            }
+
+            WallyTheme(darkTheme = darkTheme) {
                 WallyAppRoot(
                     launchNavTarget = launchNavTarget,
-                    onConsumeNavTarget = { launchNavTarget = null }
+                    onConsumeNavTarget = { launchNavTarget = null },
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        themeScope.launch { appPrefsStore.setThemeMode(mode) }
+                    }
                 )
             }
         }
@@ -194,7 +229,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun WallyAppRoot(
     launchNavTarget: String?,
-    onConsumeNavTarget: () -> Unit
+    onConsumeNavTarget: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     val auth = remember { Firebase.auth }
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
@@ -209,7 +246,9 @@ private fun WallyAppRoot(
                 userDisplayName = user.displayName ?: "Friend",
                 userEmail = user.email,
                 launchNavTarget = launchNavTarget,
-                onConsumeNavTarget = onConsumeNavTarget
+                onConsumeNavTarget = onConsumeNavTarget,
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
             )
         }
     }
@@ -221,7 +260,9 @@ private fun WallyAuthenticatedApp(
     userDisplayName: String,
     userEmail: String?,
     launchNavTarget: String?,
-    onConsumeNavTarget: () -> Unit
+    onConsumeNavTarget: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -348,6 +389,8 @@ private fun WallyAuthenticatedApp(
                 WallyMainScaffold(
                     data = data,
                     userEmail = userEmail,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     isSaving = isSaving,
                     snackbarHostState = snackbarHostState,
                     chatMessages = chatMessages,
@@ -368,6 +411,8 @@ private fun WallyAuthenticatedApp(
 private fun WallyMainScaffold(
     data: WallyDashboardData,
     userEmail: String?,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     chatMessages: List<com.example.ui.viewmodel.ChatMessage>,
@@ -574,6 +619,8 @@ private fun WallyMainScaffold(
                         SettingsScreen(
                             data = data,
                             userEmail = userEmail,
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange,
                             onOpenCurrencyPicker = { showCurrencyDialog = true },
                             onOpenMonthlyBudgetDialog = { showBudgetDialog = true },
                             onUpdateNotificationSettings = { remEnabled, remHours, weekly, monthly ->

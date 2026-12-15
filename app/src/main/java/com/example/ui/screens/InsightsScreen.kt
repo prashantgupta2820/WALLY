@@ -47,10 +47,6 @@ import com.example.data.model.CategoryBreakdown
 import com.example.data.model.SupportedCurrencies
 import com.example.data.model.formatMonthLabel
 import com.example.ui.components.categoryStyleFor
-import com.example.ui.theme.WallyCoral
-import com.example.ui.theme.WallyDeepGreen
-import com.example.ui.theme.WallyForestGreen
-import com.example.ui.theme.WallyMintSoft
 import com.example.ui.viewmodel.AiStreamState
 import com.example.ui.viewmodel.WallyDashboardData
 import kotlin.math.roundToInt
@@ -132,7 +128,8 @@ fun InsightsScreen(
                                 Text(
                                     text = fmt(weekly.weeklyAllowance),
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = if (weekly.onTrack) WallyForestGreen else WallyCoral
+                                    color = if (weekly.onTrack) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -275,14 +272,14 @@ fun InsightsScreen(
                             }
                             is AiStreamState.Success -> {
                                 Surface(
-                                    color = WallyMintSoft.copy(alpha = 0.55f),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
                                         text = savingsTipsState.text,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = WallyDeepGreen,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
@@ -368,6 +365,8 @@ private fun WeeklyBarChart(
     dailyTotals: List<Pair<String, Double>>
 ) {
     val maxVal = (dailyTotals.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1.0)
+    val activeBarColor = MaterialTheme.colorScheme.primary
+    val emptyBarColor = MaterialTheme.colorScheme.outlineVariant
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(
             modifier = Modifier
@@ -383,7 +382,7 @@ private fun WeeklyBarChart(
                 val x = index * slotWidth + (slotWidth - barWidth) / 2f
                 val y = size.height - barHeight
                 drawRoundRect(
-                    color = if (amount > 0) WallyForestGreen else WallyCoral.copy(alpha = 0.14f),
+                    color = if (amount > 0) activeBarColor else emptyBarColor,
                     topLeft = Offset(x, y),
                     size = Size(barWidth, barHeight),
                     cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
